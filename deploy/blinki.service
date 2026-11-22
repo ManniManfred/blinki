@@ -1,0 +1,21 @@
+[Unit]
+Description=blinki - Blink-Kameras lokal sichern
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=blinki
+Group=blinki
+ExecStart=/opt/blinki/venv/bin/blinki -c /etc/blinki/config.toml run
+Restart=on-failure
+RestartSec=120
+# Ein bisschen Absicherung
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/etc/blinki
+
+[Install]
+WantedBy=multi-user.target

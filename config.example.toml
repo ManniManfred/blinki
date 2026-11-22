@@ -1,0 +1,37 @@
+# Konfiguration für blinki. Kopieren nach config.toml und anpassen.
+
+# Wohin Bilder und Videos gespeichert werden (am besten USB-Platte oder NAS,
+# nicht die SD-Karte des Raspberry Pi).
+storage_dir = "/srv/blinki"
+
+# Datei mit dem Login-Token (wird von "blinki login" erzeugt).
+credentials_file = "/etc/blinki/credentials.json"
+
+# Dateien älter als so viele Tage werden automatisch gelöscht (0 = nie).
+retention_days = 14
+
+# Nur diese Kameras verwenden (Namen wie in der Blink-App). Leer = alle.
+cameras = []
+
+[snapshot]
+enabled = true
+# Abstand zwischen zwei Fotos pro Kamera in Minuten.
+# Achtung: Jedes Foto weckt die Kamera auf und kostet Akku.
+# 10 Minuten => ca. 144 Fotos pro Tag und Kamera.
+interval_minutes = 10
+# Nur fotografieren, wenn das System in der App "scharf" geschaltet ist.
+only_when_armed = false
+
+[liveview]
+# EXPERIMENTELL: Live-Ansicht mit ffmpeg mitschneiden.
+enabled = true
+# Länge eines Mitschnitts in Sekunden.
+duration_seconds = 30
+# Bei erkannter Bewegung aufnehmen. Ohne Abo meldet Blink Bewegungen
+# möglicherweise nicht über die Schnittstelle - dann passiert hier nichts.
+on_motion = true
+# Wie oft (Sekunden) nach Bewegung gefragt wird. Nicht zu klein wählen,
+# sonst drosselt/sperrt Blink das Konto.
+motion_poll_seconds = 60
+# Zusätzlich regelmäßig aufnehmen (Minuten, 0 = aus). Kostet viel Akku!
+interval_minutes = 0
