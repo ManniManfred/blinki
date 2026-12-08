@@ -24,6 +24,13 @@ class LiveviewConfig:
 
 
 @dataclass
+class BueroConfig:
+    """Verbindung zu Büro für den Helfer-Modus (blinki helfer)."""
+    url: str = ""
+    key: str = ""
+
+
+@dataclass
 class Config:
     storage_dir: Path = Path("/srv/blinki")
     credentials_file: Path = Path("/etc/blinki/credentials.json")
@@ -31,6 +38,7 @@ class Config:
     cameras: list[str] = field(default_factory=list)
     snapshot: SnapshotConfig = field(default_factory=SnapshotConfig)
     liveview: LiveviewConfig = field(default_factory=LiveviewConfig)
+    buero: BueroConfig = field(default_factory=BueroConfig)
 
 
 def load_config(path: Path) -> Config:
@@ -44,6 +52,7 @@ def load_config(path: Path) -> Config:
         cameras=list(raw.get("cameras", [])),
         snapshot=SnapshotConfig(**raw.get("snapshot", {})),
         liveview=LiveviewConfig(**raw.get("liveview", {})),
+        buero=BueroConfig(**raw.get("buero", {})),
     )
 
     if cfg.snapshot.enabled and cfg.snapshot.interval_minutes < 1:

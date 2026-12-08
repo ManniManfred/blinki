@@ -11,6 +11,10 @@ eigenen Rechner im Heimnetz, hier einem **Raspberry Pi 3**, ganz **ohne Blink-Ab
 >   Sync Module 2 + USB-Stick oder mit einem Abo.
 > - Jedes Foto und jeder Live-Mitschnitt weckt die Kamera auf und **kostet Akku**.
 
+Zusätzlich kann blinki als **Kamera-Helfer für [Büro](https://github.com/ManniManfred/Buero)**
+laufen: Büro nimmt Aufträge an (z. B. vom Handy), blinki nimmt im Heimnetz auf und lädt
+das Video zu Büro hoch, siehe [Kamera-Helfer für Büro](#kamera-helfer-für-büro).
+
 ## Was blinki macht
 
 | Funktion | Beschreibung | Zuverlässigkeit |
@@ -107,6 +111,66 @@ Ein anderer Pfad kann in der Konfiguration unter `storage_dir` eingetragen werde
    journalctl -u blinki -f      # Log live ansehen
    ```
 
+## Kamera-Helfer für Büro
+
+Blink lässt keine Anmeldung von Servern im Rechenzentrum zu. Läuft Büro im Internet
+(z. B. auf CapRover), spricht deshalb blinki im Heimnetz mit Blink:
+
+```
+Handy ──Auslöser──▶ Büro ◀──holt Aufträge, lädt Video hoch── blinki (Pi) ──▶ Blink
+```
+
+blinki fragt Büro laufend nach Aufträgen. Daheim muss also kein Port geöffnet werden.
+Auf dem Pi wird **kein ffmpeg** gebraucht, denn blinki lädt den rohen Videostrom hoch und
+Büro wandelt ihn in MP4 um.
+
+### Installation auf einem vorhandenen Pi
+
+Das System wird dabei nicht verändert. Python 3.12 (über [uv](https://docs.astral.sh/uv/))
+und blinki landen nur im Home-Verzeichnis. Das funktioniert auch auf älteren Systemen wie
+Raspbian 10 „buster“ (32 Bit). Nur für den systemd-Dienst wird einmal `sudo` gebraucht.
+
+```bash
+git clone https://github.com/ManniManfred/blinki.git ~/blinki
+cd ~/blinki
+./deploy/install-helfer.sh          # als normaler Benutzer, nicht mit sudo
+```
+
+Danach:
+
+1. In Büro unter **Einstellungen → Kameras** auf **„Helfer einrichten“** klicken. Die
+   angezeigten Zeilen (`[buero]`, `url`, `key`) kommen in die Konfiguration:
+
+   ```bash
+   nano ~/.config/blinki/config.toml
+   ```
+
+2. Bei Blink anmelden (Code aus SMS/E-Mail eingeben):
+
+   ```bash
+   ~/blinki/.venv/bin/blinki -c ~/.config/blinki/config.toml login
+   ```
+
+3. Dienst starten und Log ansehen:
+
+   ```bash
+   sudo systemctl enable --now blinki-helfer
+   journalctl -u blinki-helfer -f
+   ```
+
+   In Büro steht dann „Helfer: verbunden“ und die Kameras erscheinen. Mit „Aufnehmen“
+   neben einer Kamera lässt es sich sofort ausprobieren.
+
+Aktualisieren:
+
+```bash
+cd ~/blinki && git pull && ./deploy/install-helfer.sh && sudo systemctl restart blinki-helfer
+```
+
+Entfernen: `sudo systemctl disable --now blinki-helfer`,
+`sudo rm /etc/systemd/system/blinki-helfer.service`, dann `~/blinki` und `~/.config/blinki`
+löschen (uv: `~/.local/bin/uv` und `~/.local/share/uv`).
+
 ## Befehle
 
 ```
@@ -115,6 +179,7 @@ blinki list                  Kameras und Status
 blinki snapshot [Kamera…]    sofort Foto(s)
 blinki record [Kamera…] [-s Sekunden]   sofort Live-Mitschnitt
 blinki run                   Dauerbetrieb (macht der systemd-Dienst)
+blinki helfer                Kamera-Helfer für Büro (macht der Dienst blinki-helfer)
 blinki cleanup               alte Dateien jetzt löschen
 ```
 

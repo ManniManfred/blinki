@@ -35,3 +35,9 @@ on_motion = true
 motion_poll_seconds = 60
 # Zusätzlich regelmäßig aufnehmen (Minuten, 0 = aus). Kostet viel Akku!
 interval_minutes = 0
+
+[buero]
+# Nur für "blinki helfer": Adresse von Büro und Helfer-Schlüssel
+# (Büro → Einstellungen → Kameras → Helfer einrichten).
+url = ""
+key = ""

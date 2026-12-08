@@ -1,0 +1,17 @@
+[Unit]
+Description=blinki - Kamera-Helfer für Büro
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+ExecStart=@VENV@/bin/blinki -c @CONF@ helfer
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+# Niedrigere Priorität, damit andere Dienste auf dem Pi nicht leiden
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

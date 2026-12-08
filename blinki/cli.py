@@ -1,4 +1,4 @@
-"""Kommandozeile: blinki login | list | snapshot | record | run | cleanup"""
+"""Kommandozeile: blinki login | list | snapshot | record | run | helfer | cleanup"""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from .client import BlinkClient
 from .config import load_config
 from .daemon import run_daemon
+from .helfer import run_helfer
 from .recorder import cleanup, record_liveview, select_cameras, take_snapshot
 
 DEFAULT_CONFIG = os.environ.get("BLINKI_CONFIG", "/etc/blinki/config.toml")
@@ -62,6 +63,7 @@ def main() -> None:
     p.add_argument("camera", nargs="*", help="Kameraname(n), Standard: alle")
     p.add_argument("-s", "--seconds", type=int, help="Länge in Sekunden")
     sub.add_parser("run", help="Dauerbetrieb (für systemd)")
+    sub.add_parser("helfer", help="Kamera-Helfer für Büro (Aufträge abholen, aufnehmen, hochladen)")
     sub.add_parser("cleanup", help="alte Dateien löschen")
     args = parser.parse_args()
 
@@ -84,6 +86,8 @@ def main() -> None:
         asyncio.run(_record(cfg, args.camera, args.seconds))
     elif args.cmd == "run":
         asyncio.run(run_daemon(cfg))
+    elif args.cmd == "helfer":
+        asyncio.run(run_helfer(cfg))
     elif args.cmd == "cleanup":
         cleanup(cfg.storage_dir, cfg.retention_days)
 
