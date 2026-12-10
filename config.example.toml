@@ -41,3 +41,14 @@ interval_minutes = 0
 # (Büro → Einstellungen → Kameras → Helfer einrichten).
 url = ""
 key = ""
+
+[fritzbox]
+# Nur für "blinki wlan-test": Zugang zur Fritzbox, um zu sehen, wann sich die
+# Kameras im WLAN anmelden. Benutzer anlegen unter System → FRITZ!Box-Benutzer.
+address = "fritz.box"
+user = ""
+password = ""
+
+[fritzbox.kameras]
+# MAC-Adresse = Name (zu finden unter Heimnetz → Netzwerk), z. B.:
+# "AA:BB:CC:DD:EE:FF" = "Garten"

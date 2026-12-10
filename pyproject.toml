@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "blinki"
-version = "0.2.0"
+version = "0.3.0"
 description = "Snapshots und Live-View-Mitschnitte von Blink-Kameras ohne Abo lokal speichern"
 requires-python = ">=3.11"
-dependencies = ["blinkpy>=0.25.9", "aiohttp"]
+dependencies = ["blinkpy>=0.25.9", "aiohttp", "fritzconnection>=1.13"]
 
 [project.scripts]
 blinki = "blinki.cli:main"

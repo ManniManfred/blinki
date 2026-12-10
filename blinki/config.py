@@ -31,6 +31,16 @@ class BueroConfig:
 
 
 @dataclass
+class FritzboxConfig:
+    """Zugang zur Fritzbox (TR-064), um WLAN-Anmeldungen der Kameras zu sehen."""
+    address: str = "fritz.box"
+    user: str = ""
+    password: str = ""
+    # MAC-Adresse -> Kameraname, z. B. "AA:BB:CC:DD:EE:FF" = "Garten"
+    kameras: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
 class Config:
     storage_dir: Path = Path("/srv/blinki")
     credentials_file: Path = Path("/etc/blinki/credentials.json")
@@ -39,6 +49,7 @@ class Config:
     snapshot: SnapshotConfig = field(default_factory=SnapshotConfig)
     liveview: LiveviewConfig = field(default_factory=LiveviewConfig)
     buero: BueroConfig = field(default_factory=BueroConfig)
+    fritzbox: FritzboxConfig = field(default_factory=FritzboxConfig)
 
 
 def load_config(path: Path) -> Config:
@@ -53,6 +64,7 @@ def load_config(path: Path) -> Config:
         snapshot=SnapshotConfig(**raw.get("snapshot", {})),
         liveview=LiveviewConfig(**raw.get("liveview", {})),
         buero=BueroConfig(**raw.get("buero", {})),
+        fritzbox=FritzboxConfig(**raw.get("fritzbox", {})),
     )
 
     if cfg.snapshot.enabled and cfg.snapshot.interval_minutes < 1:

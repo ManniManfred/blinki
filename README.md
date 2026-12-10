@@ -171,6 +171,45 @@ Entfernen: `sudo systemctl disable --now blinki-helfer`,
 `sudo rm /etc/systemd/system/blinki-helfer.service`, dann `~/blinki` und `~/.config/blinki`
 löschen (uv: `~/.local/bin/uv` und `~/.local/share/uv`).
 
+### Test: Wann melden sich die Kameras im WLAN?
+
+Blink-Kameras schalten im Schlaf ihr WLAN ab. Erkennen sie Bewegung, melden sie sich
+im WLAN an, vermutlich einige Sekunden bevor die Benachrichtigung aufs Handy kommt.
+`blinki wlan-test` fragt dazu jede Sekunde bei der Fritzbox nach, welche Geräte im WLAN
+angemeldet sind (auch im Gastnetz), und schreibt jede An- und Abmeldung mit Uhrzeit mit.
+Es wird dabei **nichts aufgenommen**.
+
+1. In der Fritzbox einen Benutzer für blinki anlegen: **System → FRITZ!Box-Benutzer →
+   Benutzer hinzufügen**, Recht **„FRITZ!Box Einstellungen“**. Unter **Heimnetz →
+   Netzwerk → Netzwerkeinstellungen** muss **„Zugriff für Anwendungen zulassen“** an sein
+   (ist es meist schon).
+2. In `~/.config/blinki/config.toml` eintragen:
+
+   ```toml
+   [fritzbox]
+   address = "fritz.box"      # oder die IP, z. B. "192.168.178.1"
+   user = "blinki"
+   password = "…"
+
+   [fritzbox.kameras]         # optional, sobald die MAC-Adressen bekannt sind
+   "AA:BB:CC:DD:EE:01" = "Garten"
+   "AA:BB:CC:DD:EE:02" = "Haustür"
+   ```
+
+   Die MAC-Adressen stehen unter **Heimnetz → Netzwerk** (Gerät anklicken). Ohne Eintrag
+   zeigt der Test den Namen aus der Fritzbox.
+3. Nach einem Update einmal `./deploy/install-helfer.sh` ausführen (installiert die
+   Fritzbox-Bibliothek), dann den Test starten (Strg+C beendet ihn):
+
+   ```bash
+   ~/blinki/.venv/bin/blinki -c ~/.config/blinki/config.toml wlan-test
+   ```
+
+4. Vor der Kamera bewegen und die Uhrzeit von `>>> ANGEMELDET: …` mit der Ankunft der
+   Blink-Benachrichtigung vergleichen. Läuft der Helfer mit dem Handy-Auslöser, steht die
+   Uhrzeit des Auftrags im Log: `journalctl -u blinki-helfer --since "10 min ago"`.
+   Hinweis: Auch für jede Aufnahme meldet sich die Kamera im WLAN an.
+
 ## Befehle
 
 ```
@@ -180,6 +219,7 @@ blinki snapshot [Kamera…]    sofort Foto(s)
 blinki record [Kamera…] [-s Sekunden]   sofort Live-Mitschnitt
 blinki run                   Dauerbetrieb (macht der systemd-Dienst)
 blinki helfer                Kamera-Helfer für Büro (macht der Dienst blinki-helfer)
+blinki wlan-test [-i 1]      WLAN-Anmeldungen an der Fritzbox mitschreiben (nur Test)
 blinki cleanup               alte Dateien jetzt löschen
 ```
 

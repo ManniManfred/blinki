@@ -1,4 +1,4 @@
-"""Kommandozeile: blinki login | list | snapshot | record | run | helfer | cleanup"""
+"""Kommandozeile: blinki login | list | snapshot | record | run | helfer | wlan-test | cleanup"""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from .client import BlinkClient
 from .config import load_config
 from .daemon import run_daemon
 from .helfer import run_helfer
+from .wlan import run_wlan_test
 from .recorder import cleanup, record_liveview, select_cameras, take_snapshot
 
 DEFAULT_CONFIG = os.environ.get("BLINKI_CONFIG", "/etc/blinki/config.toml")
@@ -64,6 +65,8 @@ def main() -> None:
     p.add_argument("-s", "--seconds", type=int, help="Länge in Sekunden")
     sub.add_parser("run", help="Dauerbetrieb (für systemd)")
     sub.add_parser("helfer", help="Kamera-Helfer für Büro (Aufträge abholen, aufnehmen, hochladen)")
+    p = sub.add_parser("wlan-test", help="WLAN-Anmeldungen an der Fritzbox mitschreiben (Test, nimmt nichts auf)")
+    p.add_argument("-i", "--interval", type=float, default=1.0, help="Abfrage alle … Sekunden (Standard 1)")
     sub.add_parser("cleanup", help="alte Dateien löschen")
     args = parser.parse_args()
 
@@ -88,6 +91,8 @@ def main() -> None:
         asyncio.run(run_daemon(cfg))
     elif args.cmd == "helfer":
         asyncio.run(run_helfer(cfg))
+    elif args.cmd == "wlan-test":
+        asyncio.run(run_wlan_test(cfg, max(0.3, args.interval)))
     elif args.cmd == "cleanup":
         cleanup(cfg.storage_dir, cfg.retention_days)
 
