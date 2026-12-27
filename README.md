@@ -161,6 +161,10 @@ Danach:
    In Büro steht dann „Helfer: verbunden“ und die Kameras erscheinen. Mit „Aufnehmen“
    neben einer Kamera lässt es sich sofort ausprobieren.
 
+Steht im Log „Blink liefert keine Kameras“, antwortet Blink gerade nicht richtig oder das
+Sync-Modul ist offline. Der Helfer versucht es von selbst weiter (nach 1 Minute, dann in
+größeren Abständen bis 10 Minuten), Büro behält so lange die bisherige Liste.
+
 Aktualisieren:
 
 ```bash

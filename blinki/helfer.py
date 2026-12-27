@@ -37,6 +37,8 @@ _LOGGER = logging.getLogger(__name__)
 POLL_WAIT = 25
 # Kameraliste so oft neu bei Blink abfragen und an Büro melden
 CAMERA_REFRESH = 600
+# Ohne Kameras früher wieder versuchen, die Pause verdoppelt sich bis CAMERA_REFRESH
+CAMERA_RETRY = 60
 # Zusätzliche Sekunden aufnehmen (Büro schneidet auf die gewünschte Länge)
 EXTRA_SECONDS = 3
 
@@ -134,24 +136,55 @@ class Helfer:
         self.base = cfg.buero.url.rstrip("/")
         self.headers = {"Authorization": f"Bearer {cfg.buero.key}"}
         self.jobs: asyncio.Queue[dict] = asyncio.Queue()
-        self.cameras_sent_at = 0.0
+        # Zeitpunkt (time.monotonic) der nächsten Meldung der Kameras, 0 = sofort
+        self.cameras_due = 0.0
+        self.cameras_retry = CAMERA_RETRY
+        self.cameras_reported = False
 
     @property
     def blink(self) -> Blink:
         return self.client.blink
 
+    async def load_cameras(self) -> list[dict] | None:
+        """Aktuelle Kameras für Büro, ``None`` = nichts melden.
+
+        blinkpy liest die Kameras nur beim Start ein. Antwortet Blink dabei nicht richtig
+        oder ist das Sync-Modul offline, bleibt die Liste leer und ``refresh`` ändert daran
+        nichts. Dann alles neu einlesen und Büro solange die bisherige Liste lassen.
+        """
+        if not self.blink.cameras:
+            await self.blink.setup_post_verify()
+            if not self.blink.cameras:
+                return None
+            _LOGGER.info("Kameras gefunden: %s", ", ".join(self.blink.cameras))
+        elif self.cameras_reported:
+            await self.blink.refresh(force=True)
+        self.client.save()
+        cameras = camera_list(self.blink, self.cfg.cameras)
+        if not cameras:
+            _LOGGER.warning(
+                "Keine Kamera passt zu „cameras“ in der Konfiguration (%s). Vorhanden: %s",
+                ", ".join(self.cfg.cameras), ", ".join(self.blink.cameras),
+            )
+        return cameras
+
     async def poll_loop(self) -> None:
         backoff = 5
         while True:
             body: dict = {"version": _version(), "wait": POLL_WAIT}
-            if time.monotonic() - self.cameras_sent_at > CAMERA_REFRESH:
+            if time.monotonic() >= self.cameras_due:
+                cameras = None
                 try:
-                    if self.cameras_sent_at:
-                        await self.blink.refresh(force=True)
-                        self.client.save()
-                    body["cameras"] = camera_list(self.blink, self.cfg.cameras)
+                    cameras = await self.load_cameras()
                 except Exception as err:  # noqa: BLE001
-                    _LOGGER.warning("Kameraliste konnte nicht aktualisiert werden: %s", err)
+                    _LOGGER.warning("Kameraliste konnte nicht aktualisiert werden: %s", err or type(err).__name__)
+                if cameras is not None:
+                    body["cameras"] = cameras
+                else:
+                    if not self.blink.cameras:
+                        _LOGGER.warning("Blink liefert keine Kameras, neuer Versuch in %d s", self.cameras_retry)
+                    self.cameras_due = time.monotonic() + self.cameras_retry
+                    self.cameras_retry = min(self.cameras_retry * 2, CAMERA_REFRESH)
             try:
                 async with self.http.post(
                     f"{self.base}/api/blink/helper/poll", json=body, headers=self.headers,
@@ -172,7 +205,9 @@ class Helfer:
                 _LOGGER.info("Wieder mit Büro verbunden")
             backoff = 5
             if "cameras" in body:
-                self.cameras_sent_at = time.monotonic()
+                self.cameras_reported = True
+                self.cameras_due = time.monotonic() + CAMERA_REFRESH
+                self.cameras_retry = CAMERA_RETRY
             for job in data.get("jobs", []):
                 _LOGGER.info("Auftrag %s: %s, %s s", job.get("id"), job.get("camera"), job.get("seconds"))
                 await self.jobs.put(job)
@@ -195,9 +230,9 @@ class Helfer:
         seconds = int(job["seconds"])
         cam = self.blink.cameras.get(name)
         if cam is None:
-            await self.blink.refresh(force=True)
+            await self.load_cameras()
             cam = self.blink.cameras.get(name)
-            self.cameras_sent_at = 0  # Liste bei der nächsten Abfrage neu melden
+            self.cameras_due = 0.0  # Liste bei der nächsten Abfrage neu melden
         if cam is None:
             raise RuntimeError(f"Kamera „{name}“ gibt es im Blink-Konto nicht")
         try:
