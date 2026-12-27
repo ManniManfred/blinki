@@ -264,3 +264,7 @@ sudo systemctl restart blinki
 Mit einem Sync Module 2 und USB-Stick speichert Blink jeden Bewegungsclip vollständig und
 ohne Abo. blinki kann dann so erweitert werden, dass es diese Clips automatisch auf den Pi
 herunterlädt. blinkpy unterstützt das bereits.
+
+## Lizenz
+
+[MIT](LICENSE). blinki ist ein privates Projekt und steht in keiner Verbindung zu Blink oder Amazon.
